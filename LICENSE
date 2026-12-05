@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Jason Cooperson
+Copyright (c) 2026 snoozey (changes for snoozey reel copy)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +21,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The fonts in .claude/skills/video-effects/kit/assets/fonts/ are not covered by
-this license: each is under the SIL Open Font License 1.1, in the licence file
-next to it.

@@ -23,7 +23,7 @@ Walk the person through it one step at a time. Say what each step does in a sent
    brew install node ffmpeg yt-dlp
    ```
    It takes a few minutes.
-3. Check: `node --version` (v22 or higher) and `ffmpeg -version`.
+3. Check: `node --version` (v22 or higher) and `ffmpeg -version` and `ffprobe -version`.
 
 ## Windows
 
@@ -35,7 +35,7 @@ Walk the person through it one step at a time. Say what each step does in a sent
    ```
    If a window pops up asking "Do you want to allow this app to make changes", they click Yes.
 2. **Restart so Windows finds them:** they close Claude Code completely and open it again (new tools only show up in a fresh window). Then come back to this chat or start a new one and say "continue the setup".
-3. Check: `node --version` (v22 or higher) and `ffmpeg -version`.
+3. Check: `node --version` (v22 or higher) and `ffmpeg -version` and `ffprobe -version`.
 
 No winget? They install Node from nodejs.org (the big LTS button, then click through the installer). For ffmpeg, walk them through the "release essentials" zip from https://www.gyan.dev/ffmpeg/builds/: unzip it somewhere permanent (like `C:\ffmpeg`) and add its `bin` folder to their PATH, then restart Claude Code.
 

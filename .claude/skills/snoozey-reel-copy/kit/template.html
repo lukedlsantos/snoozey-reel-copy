@@ -9,7 +9,9 @@
   - Animate a CHILD of a .clip (here: .in), never the .clip itself, and never tween display or visibility.
   - Never put a CSS transform on an element GSAP moves (centre with flex on the parent instead).
   - No Math.random, Date.now, timers or network fetches: every frame is a function of the timeline's time.
-  - The root's data-duration is the video's length (20 s at most in this kit).
+  - The root's data-duration is the video's length (60 s at most).
+  - Anything that is background, not a graphic (the stand-in, a gradient, glow blobs, a texture), has class="bg" on its
+    .clip, so `render --green` can hide it and put the graphics alone on pure green for CapCut.
   - Pictures and font files go in example/assets/ and are written "assets/...". These fonts work by name with nothing to
     add: Inter, Montserrat, Outfit, Nunito, Oswald, League Gothic, Archivo Black, Space Mono, IBM Plex Mono, JetBrains Mono,
     EB Garamond, Playfair Display, Source Code Pro, Roboto, Open Sans, Lato, Poppins. Any other font needs an @font-face
@@ -60,7 +62,7 @@
 <body>
 <div id="root" data-composition-id="example" data-width="{{W}}" data-height="{{H}}" data-fps="{{FPS}}" data-rate="{{RATE}}" data-start="0" data-duration="{{DURATION}}" data-shape="{{SHAPE}}">
 
-  <div id="stand-in" class="clip fill" data-start="0" data-duration="{{DURATION}}" data-track-index="0" style="z-index:0">
+  <div id="stand-in" class="clip fill bg" data-start="0" data-duration="{{DURATION}}" data-track-index="0" style="z-index:0">
     <div class="in"><div class="body"></div><div class="head"></div><div class="label">YOU, TALKING HERE</div></div>
   </div>
 

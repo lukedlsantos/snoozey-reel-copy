@@ -1,17 +1,20 @@
 #!/usr/bin/env node
-// style.mjs: the one tool of the copy-a-video-style kit. Needs Node 22+ and ffmpeg (and yt-dlp to download from a link).
+// style.mjs: the one tool of snoozey reel copy. Needs Node 22+ and ffmpeg (and yt-dlp to download from a link).
+// Based on claude-copy-style by Jason Cooperson (MIT); extended for snoozey.
 //
 //   node style.mjs check [--fix]                          is this computer ready? (--fix downloads the render browser)
 //   node style.mjs init <folder>                          make a new style project (copies this tool into it)
 //   node style.mjs reference <file or link> [--from 0:10] [--seconds 60]
-//                                                         bring the reference video in (60 seconds of it at most)
+//                                                         bring the reference video in (3 minutes of it at most)
 //   node style.mjs cuts [--threshold 0.3]                 where the reference cuts or changes, and how fast
 //   node style.mjs sheet [--from 3] [--to 5] [--fps 12]   contact sheets of the reference, to read it frame by frame
 //   node style.mjs frames --at 3.2,7.5                    full-size stills of exact moments (type, layout, detail)
 //   node style.mjs colors [--from 0] [--to 60]            the reference's main colours, as hex codes
-//   node style.mjs example [--seconds 15]                 start the example video: example/index.html, shaped like the reference
-//   node style.mjs snap [--at 0.5,2,6]                    stills of the example, to look before rendering
-//   node style.mjs render [--more "why"]                  renders/example.mp4 (three renders, a fourth needs a reason)
+//   node style.mjs example [--seconds 15] [--brand [slug]] start the example: example/index.html, shaped like the reference
+//                                                         (--brand: in the snoozey social brand's colours and fonts)
+//   node style.mjs snap [--at 0.5,2,6] [--green]          stills of the example, to look before rendering
+//   node style.mjs render [--more "why"] [--green]        renders/example.mp4 (three renders, a fourth needs a reason)
+//                                                         (--green: graphics only on #00FF00, for a chroma key in CapCut)
 //
 // Every command but check and init runs inside a style project folder. Times are seconds (12.5) or minutes:seconds (1:05).
 import { spawnSync } from 'node:child_process';
@@ -25,10 +28,13 @@ const HF_ENV = {
   HYPERFRAMES_SKIP_SKILLS: '1',                        // never install anything outside this project
   HYPERFRAMES_NO_TELEMETRY: '1',
 };
-const MAX_STUDY = 60;                                  // the free kit studies up to a minute of the reference
-const MAX_EXAMPLE = 20;                                // and makes one example of up to 20 seconds
+const MAX_STUDY = 180;                                 // study up to three minutes of the reference at a time
+const MAX_EXAMPLE = 60;                                // and make an example of up to a minute
 const MAX_RENDERS = 3;
 const KIT = path.dirname(fileURLToPath(import.meta.url));
+const HOME = process.env.HOME || process.env.USERPROFILE || '';
+const BRANDS = path.join(HOME, '.claude', 'snoozey-social');      // where snoozey-setup keeps the social brands
+const GREEN = '#00FF00';                                           // CapCut ignores alpha: overlays go on pure green
 const WIN = process.platform === 'win32';
 const SIZES = { landscape: [1920, 1080], vertical: [1080, 1920], square: [1080, 1080] };
 
@@ -104,6 +110,8 @@ function init(o) {
   if (fs.existsSync(path.join(dir, 'style.mjs'))) die(`${dir} is already a style project.`);
   for (const d of ['reference', 'study/sheets', 'study/frames', 'example/assets', 'renders']) fs.mkdirSync(path.join(dir, d), { recursive: true });
   for (const f of ['style.mjs', 'template.html']) fs.copyFileSync(path.join(KIT, f), path.join(dir, f));
+  const card = path.join(KIT, '..', 'style-card.md');               // the blank card, ready to fill in at Step 4
+  if (fs.existsSync(card) && !fs.existsSync(path.join(dir, 'style-card.md'))) fs.copyFileSync(card, path.join(dir, 'style-card.md'));
   console.log(`✅ New style project: ${path.resolve(dir)}\n   Next: cd into it, then  node style.mjs reference <file or link>`);
 }
 
@@ -115,12 +123,20 @@ function check(o) {
   add(nv[0] >= 22, 'Node.js', 'v' + process.versions.node, 'Install Node 22 or newer from nodejs.org (the LTS button), then reopen your terminal.');
   const ff = run('ffmpeg', ['-hide_banner', '-version']);
   const fp = run('ffprobe', ['-hide_banner', '-version']);
-  add(ff.code === 0 && fp.code === 0, 'ffmpeg', ff.code === 0 ? ff.out.split('\n')[0].split(' ').slice(0, 3).join(' ') : 'not found',
-    WIN ? 'Run:  winget install --id Gyan.FFmpeg  then close and reopen your terminal.' : process.platform === 'darwin' ? 'Run:  brew install ffmpeg  (no Homebrew? get it from brew.sh first).' : 'Run:  sudo apt install ffmpeg  (or your system\'s package manager).');
+  const ffFix = WIN ? 'Run:  winget install --id Gyan.FFmpeg  then close and reopen your terminal.' : process.platform === 'darwin' ? 'Run:  brew install ffmpeg  (no Homebrew? get it from brew.sh first).' : 'Run:  sudo apt install ffmpeg  (or your system\'s package manager).';
+  add(ff.code === 0, 'ffmpeg', ff.code === 0 ? ff.out.split('\n')[0].split(' ').slice(0, 3).join(' ') : 'not found', ffFix);
+  // ffprobe ships with ffmpeg, but a lone ffmpeg binary (copied in by another app) can be on the PATH without it
+  add(fp.code === 0, 'ffprobe (comes with ffmpeg, reads videos)', fp.code === 0 ? fp.out.split('\n')[0].split(' ').slice(0, 3).join(' ') : 'not found',
+    (ff.code === 0 ? 'Your ffmpeg came without ffprobe, so install the full ffmpeg package. ' : '') + ffFix);
   const yt = run('yt-dlp', ['--version']);
-  add(yt.code === 0 ? true : 'warn', 'yt-dlp (downloads a video from a link)', yt.code === 0 ? yt.out.trim() : 'not found',
-    'Optional. Without it, save the reference video to your computer and drag the file in. To add it: ' +
-    (WIN ? 'winget install --id yt-dlp.yt-dlp' : process.platform === 'darwin' ? 'brew install yt-dlp' : 'pipx install yt-dlp'));
+  const ytDays = (() => { const m = (yt.out || '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})/); return m ? (Date.now() - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 864e5 : null; })();
+  const ytUpdate = WIN ? 'winget upgrade --id yt-dlp.yt-dlp' : process.platform === 'darwin' ? 'brew upgrade yt-dlp' : 'pipx upgrade yt-dlp';
+  const ytOld = yt.code === 0 && ytDays > 60;
+  add(yt.code === 0 && !ytOld ? true : 'warn', 'yt-dlp (downloads a video from a link)',
+    yt.code !== 0 ? 'not found' : yt.out.trim() + (ytOld ? `, out of date (${Math.round(ytDays)} days old)` : ''),
+    ytOld ? `Sites like YouTube change often and old versions stop downloading. Update it:  ${ytUpdate}`
+      : 'Optional. Without it, save the reference video to your computer and drag the file in. To add it: ' +
+        (WIN ? 'winget install --id yt-dlp.yt-dlp' : process.platform === 'darwin' ? 'brew install yt-dlp' : 'pipx install yt-dlp'));
   if (nv[0] >= 22) {
     console.log('Checking HyperFrames (the first time downloads it, about a minute)...');
     const d = hf(['doctor', '--json'], false);
@@ -160,15 +176,15 @@ function reference(o) {
     if (run('yt-dlp', ['--version']).code !== 0) die('Downloading from a link needs yt-dlp (see: node style.mjs check). Or save the video to your computer and give me the file.');
     for (const f of fs.readdirSync('reference')) if (f.startsWith('source.')) fs.rmSync(path.join('reference', f));
     console.log('Downloading the reference...');
-    const r = run('yt-dlp', ['--no-playlist', '-f', 'bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b', '--merge-output-format', 'mp4', '-o', 'reference/source.%(ext)s', src], { inherit: true });
+    const r = run('yt-dlp', ['--quiet', '--no-warnings', '--no-playlist', '-f', 'bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b', '--merge-output-format', 'mp4', '-o', 'reference/source.%(ext)s', src], { inherit: true });
     const got = fs.readdirSync('reference').find((f) => f.startsWith('source.') && !/\.(part|ytdl)$/.test(f));
-    if (r.code || !got) die('The download failed. Some sites (Instagram, TikTok) block downloads: save the video to your computer another way and give me the file.');
+    if (r.code || !got) die(`The download failed. First update yt-dlp, since old versions stop working when sites change:  ${WIN ? 'winget upgrade --id yt-dlp.yt-dlp' : process.platform === 'darwin' ? 'brew upgrade yt-dlp' : 'pipx upgrade yt-dlp'}  then try again. Still failing? Some sites (Instagram, TikTok) block downloads: save the video to your computer another way and give me the file.`);
     file = path.join('reference', got);
   } else if (!fs.existsSync(src)) die(`Can't find ${src}`);
   const p = probe(file);
   const from = secs(o.from, '--from') ?? 0;
   const want = secs(o.seconds, '--seconds') ?? MAX_STUDY;
-  if (want > MAX_STUDY) die(`This free kit studies up to ${MAX_STUDY} seconds of a video at a time. Pick the best minute with --from.`);
+  if (want > MAX_STUDY) die(`This kit studies up to ${MAX_STUDY} seconds of a video at a time. Pick the best stretch with --from.`);
   if (from >= p.duration) die(`The video is only ${p.duration.toFixed(1)} s long, so --from ${from} is past its end.`);
   const seconds = Math.min(want, p.duration - from);
   const long = Math.max(p.w, p.h), k = long > 1280 ? 1280 / long : 1;
@@ -185,12 +201,20 @@ function reference(o) {
 }
 
 // ---------- cuts
-function cuts(o) {
-  const inf = info();
-  const th = +(o.threshold || 0.3);
+function sceneChanges(th) {
   const r = run('ffmpeg', ['-hide_banner', '-i', 'reference/study.mp4', '-vf', `select='gt(scene,${th})',showinfo`, '-an', '-f', 'null', '-']);
   if (r.code) die('ffmpeg failed:\n' + r.err.slice(-800));
-  const t = [...r.err.matchAll(/pts_time:([\d.]+)/g)].map((m) => +(+m[1]).toFixed(2));
+  return [...r.err.matchAll(/pts_time:([\d.]+)/g)].map((m) => +(+m[1]).toFixed(2));
+}
+function cuts(o) {
+  const inf = info();
+  let th = +(o.threshold || 0.3);
+  let t = sceneChanges(th);
+  // motion-graphics videos change softly over one shot: when the hard pass finds almost nothing, look again, softer
+  if (!o.threshold && t.length < Math.max(2, inf.seconds / 8) && inf.seconds > 10) {
+    th = 0.15; t = sceneChanges(th);
+    console.log('   (Few hard cuts, so I counted softer changes too, like dissolves and fades, at --threshold 0.15.)');
+  }
   const edges = [0, ...t, inf.seconds], shots = edges.slice(1).map((e, i) => +(e - edges[i]).toFixed(2));
   const avg = inf.seconds / shots.length;
   const J = { note: 'times are seconds into reference/study.mp4; a "change" is a hard cut, a flash, or a graphic popping on full screen',
@@ -200,7 +224,7 @@ function cuts(o) {
   console.log(`✅ study/cuts.json: ${t.length} big changes in ${inf.seconds.toFixed(0)} s (${J.per_minute} a minute), a shot every ${avg.toFixed(1)} s on average, ${J.shortest} s shortest, ${J.longest} s longest.`);
   if (t.length) console.log('   At: ' + t.map(clock).join('  '));
   if (inf.from > 0) console.log(offsetNote(inf));
-  console.log('   A soft change (a graphic sliding in over the same shot) may not count here: the sheets show those.');
+  console.log('   Soft changes (a graphic sliding in over one shot, a slow dissolve) may not count here: the sheets show those.');
 }
 
 // ---------- sheet
@@ -222,7 +246,7 @@ function sheet(o) {
   const index = made.map((f, p) => ({ sheet: `study/sheets/${f}`, tiles: Array.from({ length: Math.min(per, n - p * per) }, (_, i) => +(from + (p * per + i) / fps).toFixed(3)) }));
   fs.writeFileSync(`study/sheets/${label}.json`, JSON.stringify({ note: 'each tile\'s time in seconds, left to right, top to bottom', cols, rows, pages: index }, null, 2));
   console.log(`✅ ${made.length} sheet${made.length > 1 ? 's' : ''}, ${cols} across, read left to right, top to bottom, one still every ${(1 / fps).toFixed(2).replace(/\.?0+$/, '')} s:`);
-  for (const pg of index) console.log(`   ${pg.sheet}   ${clock(pg.tiles[0])} to ${clock(pg.tiles[pg.tiles.length - 1])}`);
+  for (const pg of index) console.log(`   ${pg.sheet}   stills from ${clock(pg.tiles[0])} to ${clock(pg.tiles[pg.tiles.length - 1])}`);
   if (inf.from > 0) console.log(offsetNote(inf));
 }
 
@@ -282,7 +306,7 @@ function example(o) {
   const shape = o.shape && o.shape !== 'auto' ? o.shape : inf ? inf.shape : 'landscape';
   const [W, H] = SIZES[shape] || die('--shape is one of: auto, landscape, vertical, square');
   const dur = secs(o.seconds, '--seconds') ?? 15;
-  if (dur > MAX_EXAMPLE) die(`This free kit makes one example of up to ${MAX_EXAMPLE} seconds.`);
+  if (dur > MAX_EXAMPLE) die(`An example can be up to ${MAX_EXAMPLE} seconds.`);
   if (dur < 4) die('Give the example at least 4 seconds.');
   const [rate, fps] = pickRate(inf ? inf.fps : 30);
   // the sample's three beats, spread over whatever length was asked for
@@ -291,8 +315,40 @@ function example(o) {
   let html = fs.readFileSync('template.html', 'utf8');
   for (const [k, v] of Object.entries({ W, H, FPS: String(+fps.toFixed(3)), RATE: rate, DURATION: dur.toFixed(3), SHAPE: shape,
     B1S: b1[0], B1D: b1[1], B2S: b2[0], B2D: b2[1], B3S: b3[0], B3D: b3[1] })) html = html.replaceAll(`{{${k}}}`, String(v));
+  if (o.brand) html = html.replace('</head>', brandStyle(o.brand) + '\n</head>');
   fs.writeFileSync('example/index.html', html);
   console.log(`✅ example/index.html: ${W}x${H} (${shape}), ${dur} s at ${fps.toFixed(3).replace(/\.?0+$/, '')} fps. It starts as a working sample: rewrite it in the style.`);
+}
+
+// ---------- the brand's look (snoozey-setup's brand.json), as a style block that wins over the template's own
+function brandStyle(want) {
+  let slug = want === true ? '' : String(want);
+  if (!slug) { try { slug = fs.readFileSync(path.join(BRANDS, 'active'), 'utf8').trim(); } catch { /* none */ } }
+  const dir = path.join(BRANDS, 'brands', slug || '-');
+  if (!slug || !fs.existsSync(path.join(dir, 'brand.json'))) die(`No brand "${slug || '(none active)'}" in ${path.join(BRANDS, 'brands')}. Set one up with the snoozey-setup skill, or leave out --brand.`);
+  const look = JSON.parse(fs.readFileSync(path.join(dir, 'brand.json'), 'utf8')).look || {};
+  const c = look.colors || {};
+  fs.mkdirSync('example/assets/fonts', { recursive: true });
+  const faces = (look.fonts || []).map((f) => {
+    const src = path.join(dir, f.file); if (!fs.existsSync(src)) return '';
+    fs.copyFileSync(src, path.join('example/assets/fonts', path.basename(f.file)));
+    return `  @font-face { font-family: '${f.family}'; font-weight: ${f.weight}; src: url('assets/fonts/${path.basename(f.file)}') format('woff2');${f.range ? ` unicode-range: ${f.range};` : ''} }`;
+  }).filter(Boolean);
+  const v = (k, val) => (val ? `    ${k}: ${val};` : '');
+  console.log(`   In the ${slug} brand: ${[c.bg, c.text, c.accent].filter(Boolean).join(', ')}, ${look.font || 'its fonts'}.`);
+  return ['<style id="brand">', `  /* the ${slug} brand look, from ${path.join(dir, 'brand.json')}: keep the copied motion, use these colours and fonts */`,
+    ...faces, '  :root {', v('--bg', c.bg), v('--ink', c.text), v('--accent', c.accent), v('--muted', c.muted), v('--card', c.cover_bg),
+    v('--card-ink', c.cover_text), v('--head', look.font), v('--body', look.font), '  }', '</style>'].filter(Boolean).join('\n');
+}
+
+// ---------- a green-screen copy of the example: background layers (class "bg") hidden, everything on pure green
+function greenCopy() {
+  fs.rmSync('.green', { recursive: true, force: true });
+  fs.cpSync('example', '.green', { recursive: true });
+  const f = path.join('.green', 'index.html');
+  const css = `<style id="green">html, body, #root { background: ${GREEN} !important; } .bg { display: none !important; }</style>`;
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('</head>', css + '\n</head>'));
+  return '.green';
 }
 
 // ---------- the example's length and rate, read back from its root
@@ -304,7 +360,7 @@ function root() {
   const dur = +(tag[0].match(/data-duration="([\d.]+)"/) || [])[1];
   const rate = (tag[0].match(/data-rate="([^"]+)"/) || [])[1] || '30';
   if (!(dur > 0)) die('The root of example/index.html needs data-duration in seconds.');
-  if (dur > MAX_EXAMPLE + 0.01) die(`The example is ${dur} s long. This free kit makes one example of up to ${MAX_EXAMPLE} seconds.`);
+  if (dur > MAX_EXAMPLE + 0.01) die(`The example is ${dur} s long. An example can be up to ${MAX_EXAMPLE} seconds.`);
   return { dur, rate };
 }
 
@@ -312,21 +368,34 @@ function root() {
 function snap(o) {
   inProject();
   const { dur } = root();
-  const lint = hf(['lint', 'example'], false);
+  const src = o.green ? greenCopy() : 'example';
+  const lint = hf(['lint', src], false);
   if (lint.code) console.log('⚠️  HyperFrames lint found problems, fix these first:\n' + ((lint.out || '') + (lint.err || '')).trim().slice(-2500) + '\n');
   const at = o.at ? String(o.at) : Array.from({ length: 8 }, (_, i) => (0.25 + i * (dur - 0.5) / 7).toFixed(2)).join(',');
   const out = path.resolve('renders', 'snaps');
   fs.rmSync(out, { recursive: true, force: true });
   console.log(`Taking stills of the example at ${at} s...`);
-  const r = hf(['snapshot', 'example', '--output', out, '--at', at, ...(o.at ? ['--no-end'] : [])], false);
-  if (r.code || !fs.existsSync(path.join(out, 'contact-sheet.jpg'))) die('The snapshot failed:\n' + ((r.err || '') + (r.out || '')).slice(-1500));
-  console.log(`\n✅ Stills in renders/snaps/ (contact-sheet.jpg shows them all). Look at them before rendering.`);
+  const r = hf(['snapshot', src, '--output', out, '--at', at, ...(o.at ? ['--no-end'] : [])], false);
+  const shots = fs.existsSync(out) ? fs.readdirSync(out).filter((f) => /^frame-.*\.png$/.test(f)).sort() : [];
+  if (r.code || !shots.length) die('The snapshot failed:\n' + ((r.err || '') + (r.out || '')).slice(-1500));
+  // HyperFrames' own contact sheet crops each tile, which makes centred things look off-centre: build a full-frame one
+  const { W, H } = (() => { const m = fs.readFileSync(path.join(src, 'index.html'), 'utf8').match(/data-width="(\d+)"[^>]*data-height="(\d+)"/); return { W: +(m?.[1] || 1920), H: +(m?.[2] || 1080) }; })();
+  const cols = W >= H ? 3 : 4, tw = W >= H ? 560 : 300, th = Math.round(tw * H / W / 2) * 2;
+  const list = path.join(out, 'frames.txt');
+  fs.writeFileSync(list, shots.map((f) => `file '${path.join(out, f).replace(/'/g, "'\\''")}'`).join('\n'));
+  const cs = run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf',
+    `scale=${tw}:${th},tile=${cols}x${Math.ceil(shots.length / cols)}:padding=6:margin=6:color=white`, '-frames:v', '1', '-q:v', '3', path.join(out, 'contact-sheet.jpg')]);
+  fs.rmSync(list, { force: true });
+  if (cs.code) console.log('⚠️  Could not build the contact sheet, look at the frame-*.png files instead.');
+  console.log('   Tiles, left to right, top to bottom: ' + shots.map((f) => (f.match(/at-([\d.]+)s/) || [])[1] + ' s').join(', '));
+  console.log(`\n✅ Stills in renders/snaps/ (contact-sheet.jpg shows them all, uncropped). Look at them before rendering.`);
 }
 
 // ---------- render
 function render(o) {
   inProject();
   const { rate } = root();
+  if (o.green) return renderGreen(rate);
   const countFile = 'renders/.count', n = +(fs.existsSync(countFile) ? fs.readFileSync(countFile, 'utf8') : 0);
   if (n >= MAX_RENDERS && !o.more) die(`That would be render ${n + 1}. Three is the budget: the first shows what is wrong, the second fixes it, the third is the one. Fix it from the stills (node style.mjs snap), or say why with --more "why".`);
   let out = 'renders/example.mp4';
@@ -338,12 +407,24 @@ function render(o) {
   console.log(`\n✅ ${path.resolve(out)}`);
 }
 
+// the CapCut overlay: same graphics on pure green, outside the render budget (it is the approved example, re-rendered once)
+function renderGreen(rate) {
+  const src = greenCopy();
+  let out = 'renders/example-green.mp4';
+  for (let i = 2; fs.existsSync(out); i++) out = `renders/example-green-${i}.mp4`;
+  console.log('Rendering the green-screen overlay for CapCut (about a minute or two)...');
+  const r = hf(['render', src, '--fps', rate, '--quality', 'high', '--output', path.resolve(out)], false);
+  fs.rmSync(src, { recursive: true, force: true });
+  if (r.code || !fs.existsSync(out)) die('The green render failed.\n' + ((r.err || '') + (r.out || '')).slice(-1500));
+  console.log(`\n✅ ${path.resolve(out)}\n   In CapCut: put it on its own track above the footage, then Cutout > Chroma key, pick the green.`);
+}
+
 // ---------- main
 const o = parseArgs(process.argv.slice(2));
 const cmd = o._[0];
 const CMDS = { init, check, reference, cuts, sheet, frames, colors, example, snap, render };
 const FLAGS = { init: [], check: ['fix'], reference: ['from', 'seconds'], cuts: ['threshold'], sheet: ['from', 'to', 'fps'], frames: ['at'],
-  colors: ['from', 'to'], example: ['seconds', 'shape', 'fresh'], snap: ['at'], render: ['more'] };
+  colors: ['from', 'to'], example: ['seconds', 'shape', 'fresh', 'brand'], snap: ['at', 'green'], render: ['more', 'green'] };
 if (!CMDS[cmd]) {
   console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 17).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(cmd ? 1 : 0);
