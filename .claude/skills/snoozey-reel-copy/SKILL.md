@@ -133,6 +133,20 @@ motion? Anything cut off, overlapping or unreadable? Would someone who knows the
 clearly not a copy? Fix the HTML and snap again. `--at 2.1,2.4` takes stills at chosen seconds (use it on entrances). If `snap`
 lists lint problems, fix those first.
 
+**One move has to match closely?** For a signature move where timing is the whole point (a title reveal, a number pop, a
+transition), hand that one move to the `reanimate` skill before rendering. Give it the reference file and the seconds, and
+`example/index.html` as the target: "reanimate 0:03 to 0:05 of downloads/ref.mp4 into example/index.html, motion only". It
+measures the reference frame by frame, rebuilds the move and keeps comparing until the timing and easing match, usually in 2 to
+5 rounds.
+
+- **Motion only, always.** Its default ("moves the same") copies timing, order, easing and distance, not the look. Never ask it
+  for "match it exactly" on someone else's video: the words, colours and fonts stay ours.
+- **Keep the HyperFrames rules** on what it writes: GSAP on a child of a `.clip`, `data-start` and `data-duration` set, no
+  `requestAnimationFrame`, timers or randomness. Convert anything it writes another way, then run `node style.mjs snap` again.
+- Its working files go in `.reanimate/` inside the project; leave them out of anything handed to Luke.
+- First use on a computer needs Bun (`brew install bun`), then `bash ~/.claude/skills/reanimate/scripts/setup.sh`, which
+  downloads about 250 MB once.
+
 ```bash
 node style.mjs render
 ```
