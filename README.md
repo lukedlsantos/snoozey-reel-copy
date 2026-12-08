@@ -55,8 +55,8 @@ content.
 Tell Claude. A failed download usually means yt-dlp is out of date (`brew upgrade yt-dlp`); if it still fails, save the video and
 drag the file in. The full check is `node style.mjs check`.
 
-## Credits
+## Built with
 
-Based on [claude-copy-style](https://github.com/jasonc00person/claude-copy-style) by Jason Cooperson (MIT). Rendering by
+Rendering by
 [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0). Downloads by [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 Copy styles, not content.
