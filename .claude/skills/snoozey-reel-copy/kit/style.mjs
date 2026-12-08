@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // style.mjs: the one tool of snoozey reel copy. Needs Node 22+ and ffmpeg (and yt-dlp to download from a link).
-// Based on claude-copy-style by Jason Cooperson (MIT); extended for snoozey.
+// Extended for snoozey.
 //
 //   node style.mjs check [--fix]                          is this computer ready? (--fix downloads the render browser)
 //   node style.mjs init <folder>                          make a new style project (copies this tool into it)

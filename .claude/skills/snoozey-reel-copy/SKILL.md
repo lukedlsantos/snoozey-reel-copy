@@ -188,4 +188,4 @@ Embed the newest render and the contact sheet in the reply with Markdown image s
 
 ## Credits
 
-Based on claude-copy-style by Jason Cooperson (MIT). Rendering by HyperFrames (Apache 2.0). Downloads by yt-dlp.
+Rendering by HyperFrames (Apache 2.0). Downloads by yt-dlp.
