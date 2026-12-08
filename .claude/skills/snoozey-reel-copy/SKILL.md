@@ -1,20 +1,20 @@
 ---
 name: snoozey-reel-copy
-description: "Copies the editing style of a reference video (a YouTube, Instagram or TikTok link, or a video file) for Luke's Reels: studies up to three minutes of it frame by frame, writes a one-page style card (palette, type, motion, rhythm, layout, signature moves), then builds and renders a short original example (up to a minute) in that style with HyperFrames, in the reference's look or in the snoozey brand's colours and fonts, and can render it as a green-screen overlay for CapCut. Use when Luke pastes a video and says copy this style, steal this style, snoozey reel copy, make something that looks like this, I want my Reels to look like this, or make me an intro or title card like this one. It makes graphics, not edits: cutting, captioning and sound on his own footage belong to capcut-editing, which can take the style card."
+description: "Copies the editing style of a reference video (a YouTube, Instagram or TikTok link, or a video file) for your Reels: studies up to three minutes of it frame by frame, writes a one-page style card (palette, type, motion, rhythm, layout, signature moves), then builds and renders a short original example (up to a minute) in that style with HyperFrames, in the reference's look or in the snoozey brand's colours and fonts, and can render it as a green-screen overlay for CapCut. Use when the user pastes a video and says copy this style, steal this style, snoozey reel copy, make something that looks like this, I want my Reels to look like this, or make me an intro or title card like this one. It makes graphics, not edits: cutting, captioning and sound on their own footage belong to capcut-editing, which can take the style card."
 ---
 
 # snoozey reel copy
 
-Luke gives you a video whose editing he loves. You study it like an editor would, write down what makes the style, and
-prove you got it by making a short, brand new clip in that style. He gets:
+The user gives you a video whose editing they love. You study it like an editor would, write down what makes the style, and
+prove you got it by making a short, brand new clip in that style. They get:
 
 1. **`style-card.md`**: one page that names the style: colours, fonts, how things move, how fast it cuts, where things sit, and
-   its signature moves. It's the recipe he keeps and reuses.
+   its signature moves. It's the recipe they keep and reuse.
 2. **`renders/example.mp4`**: an original clip (10 to 60 seconds), new words and new graphics, built in that style.
-3. **On request, `renders/example-green.mp4`**: the same graphics alone on pure green, to lay over his talking footage in CapCut
+3. **On request, `renders/example-green.mp4`**: the same graphics alone on pure green, to lay over their talking footage in CapCut
    with a chroma key.
 
-**How to talk to Luke:** short sentences, common words, one idea per sentence. Say what you're doing in one line ("Reading the
+**How to talk to the user:** short sentences, common words, one idea per sentence. Say what you're doing in one line ("Reading the
 video frame by frame now"), do it, show the result. The tools print a lot of technical output; don't pass it on.
 
 `SKILL_DIR` below means the folder this file is in. The tool is `SKILL_DIR/kit/style.mjs`.
@@ -22,7 +22,7 @@ video frame by frame now"), do it, show the result. The tools print a lot of tec
 ## What it does, and what goes elsewhere
 
 It copies a look and builds graphics in it: hooks, title cards, number reveals, lists, intros. It does not cut, caption, colour
-or add sound to his own videos. When he wants that, hand over to the `capcut-editing` skill: it can build motion graphics from an
+or add sound to their own videos. When they want that, hand over to the `capcut-editing` skill: it can build motion graphics from an
 approved storyboard, and the style card here is the brief for that storyboard. The script itself (hook, words) comes from
 `snoozey-reel`.
 
@@ -32,7 +32,7 @@ approved storyboard, and the style card here is the brief for that storyboard. T
 node SKILL_DIR/kit/style.mjs check
 ```
 
-Every line should be ✅ (yt-dlp can be ⚠️ if he only uses files). For a ❌ or an out-of-date yt-dlp, do what its arrow says, then
+Every line should be ✅ (yt-dlp can be ⚠️ if they only use files). For a ❌ or an out-of-date yt-dlp, do what its arrow says, then
 check again until it says "All set". On a new computer with tools missing, follow [setup.md](setup.md), one step at a time; ask
 before installing anything. If only the render browser is missing, `node SKILL_DIR/kit/style.mjs check --fix` downloads it once
 (about 200 MB).
@@ -41,12 +41,12 @@ HyperFrames is pinned to the version this kit was tested on (0.9.40). If anythin
 
 ## Step 2: the reference, and what the clip is about
 
-1. **The reference.** A link (YouTube, Instagram, TikTok) or a file he drags in. If a download fails, the tool says to update
-   yt-dlp first (`brew upgrade yt-dlp`). Still failing (Instagram and TikTok sometimes block it): ask him to save the video and drag
-   the file in. Don't drive his Chrome to get it.
-2. **Which part.** The kit studies up to 3 minutes. Default: the first minute (the hook is the most edited part). If he says "the
-   part at 2:10", start there with `--from`. Longer than a minute costs more stills to read: only when he asks.
-3. **What the clip is about.** Ask once: "What should it be about? A line you'd say, a topic, or should I pick?" If he doesn't care,
+1. **The reference.** A link (YouTube, Instagram, TikTok) or a file they drag in. If a download fails, the tool says to update
+   yt-dlp first (`brew upgrade yt-dlp`). Still failing (Instagram and TikTok sometimes block it): ask them to save the video and drag
+   the file in. Don't drive their browser to get it.
+2. **Which part.** The kit studies up to 3 minutes. Default: the first minute (the hook is the most edited part). If they say "the
+   part at 2:10", start there with `--from`. Longer than a minute costs more stills to read: only when they ask.
+3. **What the clip is about.** Ask once: "What should it be about? A line you'd say, a topic, or should I pick?" If they don't care,
    pick one of the problems in the active brand's `~/.claude/snoozey-social/brands/<active>/brand.md` (or a neutral website topic)
    and say which. Never use the reference's own topic, script, names or numbers.
 4. **Which colours.** The reference's look (default), or snoozey's ("in my colours", "on brand"): then use `--brand` in Step 5.
@@ -62,7 +62,7 @@ HyperFrames is pinned to the version this kit was tested on (0.9.40). If anythin
 
 You can't watch video, so you read it as stills. Go wide first, then close. Stills are the biggest cost here: read every tile
 once, then only the bursts you need. Every time the tools print is seconds into the studied stretch: when it started with
-`--from`, add that start before you tell Luke a moment ("at 0:34 in the video").
+`--from`, add that start before you tell the user a moment ("at 0:34 in the video").
 
 ```bash
 node style.mjs cuts
@@ -94,7 +94,7 @@ node style.mjs colors
 
 Fill in `style-card.md` in the project (`init` put a blank copy of [style-card.md](style-card.md) there). Real numbers where you measured them (hex
 codes, seconds, shares of the frame, cuts a minute), plain words everywhere else. One page: if a section has nothing real in it,
-say so in one line. Show Luke the key lines before you build ("Here's what I found: ..."), then keep going without waiting.
+say so in one line. Show the user the key lines before you build ("Here's what I found: ..."), then keep going without waiting.
 
 ## Step 5: build the example
 
@@ -111,8 +111,7 @@ layout from the card. Rewrite it in the style:
 - **Two or three graphics, each one a signature move**, on new words about the topic from Step 2.
 - **New content only.** Different words, numbers and number of items, so the layout has to work for real. Nothing from the
   reference: no frames, screenshots, logos, people, footage or lines from its script.
-- **On-screen words** go through `snoozey-polish` first, and the brand's never-name check
-  (`python3 ~/.claude/skills/snoozey-setup/brand.py check <file>`). Company copy never carries his full name or city.
+- **On-screen words:** read them once for typos and stock AI phrasing. If a polish or de-slop skill is installed, run them through it.
 - **Where the reference shows a person,** keep the stand-in panel ("YOU, TALKING HERE"), restyled to fit.
 - **The look is the card's look:** palette as CSS variables, the fonts, sizes in `var(--u)` units (one unit is 1/1080 of the frame
   height, so a landscape frame is 1920 units wide and a vertical one only about 607), the measured timings in seconds, and the eases.
@@ -134,7 +133,7 @@ clearly not a copy? Fix the HTML and snap again. `--at 2.1,2.4` takes stills at 
 lists lint problems, fix those first.
 
 **One move has to match closely?** For a signature move where timing is the whole point (a title reveal, a number pop, a
-transition), hand that one move to the `reanimate` skill before rendering. Give it the reference file and the seconds, and
+transition), hand that one move to the `snoozey-reanimate` skill before rendering. Give it the reference file and the seconds, and
 `example/index.html` as the target: "reanimate 0:03 to 0:05 of downloads/ref.mp4 into example/index.html, motion only". It
 measures the reference frame by frame, rebuilds the move and keeps comparing until the timing and easing match, usually in 2 to
 5 rounds.
@@ -143,8 +142,8 @@ measures the reference frame by frame, rebuilds the move and keeps comparing unt
   for "match it exactly" on someone else's video: the words, colours and fonts stay ours.
 - **Keep the HyperFrames rules** on what it writes: GSAP on a child of a `.clip`, `data-start` and `data-duration` set, no
   `requestAnimationFrame`, timers or randomness. Convert anything it writes another way, then run `node style.mjs snap` again.
-- Its working files go in `.reanimate/` inside the project; leave them out of anything handed to Luke.
-- First use on a computer needs Bun (`brew install bun`), then `bash ~/.claude/skills/reanimate/scripts/setup.sh`, which
+- Its working files go in `.reanimate/` inside the project; leave them out of anything handed to a client.
+- First use on a computer needs Bun (`brew install bun`), then `bash ~/.claude/skills/snoozey-reanimate/scripts/setup.sh`, which
   downloads about 250 MB once.
 
 ```bash
@@ -154,36 +153,36 @@ node style.mjs render
 Three renders per project: the first shows what's wrong, the second fixes it, the third is the one. A fourth needs `--more "why"`.
 Each render is a new file (`example.mp4`, `example-2.mp4`, ...).
 
-**For CapCut**, when he wants to lay it over his footage:
+**For CapCut**, when they want to lay it over their footage:
 
 ```bash
 node style.mjs snap --green      # check the graphics read on green first
 node style.mjs render --green    # renders/example-green.mp4, outside the render budget
 ```
 
-Then tell him: put it on its own track above the footage, Cutout > Chroma key, pick the green. Soft glows, blurs and see-through fills
+Then tell them: put it on its own track above the footage, Cutout > Chroma key, pick the green. Soft glows, blurs and see-through fills
 key badly on green (a card at 88 % opacity turns green-tinted): make fills solid and drop the glow for the green version.
 
 ## Step 6: hand it over
 
-Tell Luke, in a few short lines:
+Tell the user, in a few short lines:
 
 - where the example is (the full path to the newest render) and where the style card is
 - the style in one sentence, and the two or three moves you rebuilt
 - anything you couldn't copy and why (a 3D shot, real footage, a font you could only match closely)
 - one next step: the green overlay for CapCut, a brand-colour version, or handing the style card to `capcut-editing`
 
-Embed the newest render and the contact sheet in the reply with Markdown image syntax and absolute paths, so he sees them.
+Embed the newest render and the contact sheet in the reply with Markdown image syntax and absolute paths, so they see them.
 
 ## When something goes wrong
 
-- **The download fails:** update yt-dlp (`brew upgrade yt-dlp`) and try again. Still failing: he saves the video (his phone's screen
+- **The download fails:** update yt-dlp (`brew upgrade yt-dlp`) and try again. Still failing: they save the video (their phone's screen
   recorder works) and drags the file in.
 - **The sheets look black or empty at the start:** the video opens on black. Study from a later point with `--from`.
 - **`cuts` finds almost nothing but the sheets clearly change:** trust the sheets; `--threshold 0.1` catches even softer changes.
 - **The snapshot shows a black frame or nothing moves:** open `example/index.html` in headless Chrome and read the console.
 - **A render fails on the first try:** run `node style.mjs check` (the render browser may be missing) and try again. Fails twice:
-  tell him what the error says, in plain words.
+  tell them what the error says, in plain words.
 - **A font won't show:** only the listed fonts work by name. Pick the closest, or put a free font file (Google Fonts) in
   `example/assets/fonts/` with an `@font-face` for it.
 
